@@ -1,0 +1,238 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.screen { background: #0f1117; border-radius: 36px; width: 360px; min-height: 780px; margin: 1.5rem auto; border: 8px solid #1e2030; overflow: hidden; position: relative; }
+.status-bar { background: #0f1117; padding: 12px 20px 4px; display: flex; justify-content: space-between; align-items: center; }
+.status-bar span { color: #fff; font-size: 12px; font-weight: 500; }
+.header { background: #0f1117; padding: 16px 20px 20px; }
+.header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+.greeting { color: #6b7280; font-size: 13px; }
+.header-name { color: #fff; font-size: 20px; font-weight: 500; margin-top: 2px; }
+.notif-dot { width: 36px; height: 36px; border-radius: 50%; background: #1e2030; display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer; }
+.notif-dot i { color: #9ca3af; font-size: 18px; }
+.badge { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: #1D9E75; border: 2px solid #0f1117; }
+.balance-card { background: linear-gradient(135deg, #1D9E75 0%, #0F6E56 100%); border-radius: 20px; padding: 20px; margin-bottom: 20px; }
+.balance-label { color: rgba(255,255,255,0.7); font-size: 12px; letter-spacing: 0.5px; margin-bottom: 6px; }
+.balance-amount { color: #fff; font-size: 32px; font-weight: 500; margin-bottom: 14px; }
+.balance-amount span { font-size: 18px; opacity: 0.8; }
+.balance-row { display: flex; gap: 12px; }
+.balance-mini { background: rgba(255,255,255,0.15); border-radius: 10px; padding: 8px 12px; flex: 1; }
+.mini-label { color: rgba(255,255,255,0.6); font-size: 11px; display: flex; align-items: center; gap: 4px; margin-bottom: 3px; }
+.mini-amount { color: #fff; font-size: 14px; font-weight: 500; }
+.content { background: #f8f9fb; border-radius: 24px 24px 0 0; min-height: 480px; padding: 20px; margin-top: -4px; }
+.section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.section-title { color: #111; font-size: 15px; font-weight: 500; }
+.see-all { color: #1D9E75; font-size: 12px; cursor: pointer; }
+.chips { display: flex; gap: 8px; margin-bottom: 18px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.chip { padding: 6px 14px; border-radius: 20px; font-size: 12px; white-space: nowrap; cursor: pointer; border: 0.5px solid transparent; }
+.chip.active { background: #1D9E75; color: #fff; border-color: #1D9E75; }
+.chip.inactive { background: #fff; color: #6b7280; border-color: #e5e7eb; }
+.txn-list { display: flex; flex-direction: column; gap: 2px; }
+.txn-item { background: #fff; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.txn-icon { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.txn-icon.credit { background: #E1F5EE; }
+.txn-icon.debit { background: #FCEBEB; }
+.txn-icon i { font-size: 18px; }
+.txn-icon.credit i { color: #1D9E75; }
+.txn-icon.debit i { color: #E24B4A; }
+.txn-info { flex: 1; }
+.txn-name { color: #111; font-size: 14px; font-weight: 500; }
+.txn-sub { color: #9ca3af; font-size: 11px; margin-top: 2px; }
+.txn-source { display: inline-block; background: #f1f5f9; color: #6b7280; font-size: 10px; padding: 2px 6px; border-radius: 4px; margin-top: 3px; }
+.txn-amount { text-align: right; }
+.txn-amount .amt { font-size: 14px; font-weight: 500; }
+.txn-amount .credit-amt { color: #1D9E75; }
+.txn-amount .debit-amt { color: #E24B4A; }
+.txn-amount .time { color: #9ca3af; font-size: 11px; margin-top: 2px; }
+.date-divider { color: #9ca3af; font-size: 11px; padding: 10px 4px 6px; font-weight: 500; letter-spacing: 0.3px; }
+.bottom-nav { background: #fff; border-top: 0.5px solid #f0f0f0; display: flex; justify-content: space-around; padding: 10px 0 16px; }
+.nav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+.nav-item i { font-size: 22px; color: #9ca3af; }
+.nav-item.active i { color: #1D9E75; }
+.nav-label { font-size: 10px; color: #9ca3af; }
+.nav-item.active .nav-label { color: #1D9E75; }
+.nav-center { background: #1D9E75; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-top: -22px; border: 4px solid #f8f9fb; }
+.nav-center i { color: #fff; font-size: 22px; }
+.summary-row { display: flex; gap: 10px; margin-bottom: 18px; }
+.summary-card { background: #fff; border-radius: 14px; padding: 12px 14px; flex: 1; }
+.summary-card .s-label { color: #9ca3af; font-size: 11px; display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
+.summary-card .s-label i { font-size: 12px; }
+.summary-card .s-amount { font-size: 16px; font-weight: 500; }
+.summary-card.in .s-amount { color: #1D9E75; }
+.summary-card.out .s-amount { color: #E24B4A; }
+</style>
+
+<div style="padding: 1rem 0; display: flex; justify-content: center; background: transparent;">
+  <div class="screen">
+    <div class="status-bar">
+      <span>9:41</span>
+      <span style="display:flex;gap:6px;align-items:center;">
+        <i class="ti ti-wifi" style="color:#fff;font-size:14px;" aria-hidden="true"></i>
+        <i class="ti ti-battery-2" style="color:#fff;font-size:14px;" aria-hidden="true"></i>
+      </span>
+    </div>
+
+    <div class="header">
+      <div class="header-top">
+        <div>
+          <div class="greeting">Good morning 👋</div>
+          <div class="header-name">Tsinat</div>
+        </div>
+        <div class="notif-dot">
+          <i class="ti ti-bell" aria-hidden="true"></i>
+          <div class="badge"></div>
+        </div>
+      </div>
+
+      <div class="balance-card">
+        <div class="balance-label">TOTAL TRACKED BALANCE</div>
+        <div class="balance-amount"><span>ETB </span>48,320.00</div>
+        <div class="balance-row">
+          <div class="balance-mini">
+            <div class="mini-label">
+              <i class="ti ti-arrow-down-left" aria-hidden="true"></i> Income
+            </div>
+            <div class="mini-amount">ETB 62,500</div>
+          </div>
+          <div class="balance-mini">
+            <div class="mini-label">
+              <i class="ti ti-arrow-up-right" aria-hidden="true"></i> Expenses
+            </div>
+            <div class="mini-amount">ETB 14,180</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="summary-row">
+        <div class="summary-card in">
+          <div class="s-label"><i class="ti ti-circle-dot" aria-hidden="true"></i> This month in</div>
+          <div class="s-amount">+ETB 18,500</div>
+        </div>
+        <div class="summary-card out">
+          <div class="s-label"><i class="ti ti-circle-dot" aria-hidden="true"></i> This month out</div>
+          <div class="s-amount">−ETB 4,320</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="chips">
+        <div class="chip active">All</div>
+        <div class="chip inactive">Credits</div>
+        <div class="chip inactive">Debits</div>
+        <div class="chip inactive">Telebirr</div>
+        <div class="chip inactive">CBE</div>
+        <div class="chip inactive">Awash</div>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title">Transactions</div>
+        <div class="see-all">See all</div>
+      </div>
+
+      <div class="txn-list">
+        <div class="date-divider">TODAY</div>
+
+        <div class="txn-item">
+          <div class="txn-icon credit">
+            <i class="ti ti-arrow-down-left" aria-hidden="true"></i>
+          </div>
+          <div class="txn-info">
+            <div class="txn-name">Received from Abebe</div>
+            <div class="txn-sub">Telebirr transfer</div>
+            <span class="txn-source">Telebirr</span>
+          </div>
+          <div class="txn-amount">
+            <div class="amt credit-amt">+500.00</div>
+            <div class="time">10:24 AM</div>
+          </div>
+        </div>
+
+        <div class="txn-item">
+          <div class="txn-icon debit">
+            <i class="ti ti-arrow-up-right" aria-hidden="true"></i>
+          </div>
+          <div class="txn-info">
+            <div class="txn-name">Sent to Tigist</div>
+            <div class="txn-sub">CBE mobile transfer</div>
+            <span class="txn-source">CBE Birr</span>
+          </div>
+          <div class="txn-amount">
+            <div class="amt debit-amt">−1,200.00</div>
+            <div class="time">8:05 AM</div>
+          </div>
+        </div>
+
+        <div class="date-divider">YESTERDAY</div>
+
+        <div class="txn-item">
+          <div class="txn-icon credit">
+            <i class="ti ti-building-bank" aria-hidden="true"></i>
+          </div>
+          <div class="txn-info">
+            <div class="txn-name">Salary credited</div>
+            <div class="txn-sub">Account deposit</div>
+            <span class="txn-source">Awash Bank</span>
+          </div>
+          <div class="txn-amount">
+            <div class="amt credit-amt">+18,000.00</div>
+            <div class="time">2:00 PM</div>
+          </div>
+        </div>
+
+        <div class="txn-item">
+          <div class="txn-icon debit">
+            <i class="ti ti-shopping-cart" aria-hidden="true"></i>
+          </div>
+          <div class="txn-info">
+            <div class="txn-name">Purchase at Shoa</div>
+            <div class="txn-sub">POS debit</div>
+            <span class="txn-source">CBE Birr</span>
+          </div>
+          <div class="txn-amount">
+            <div class="amt debit-amt">−320.00</div>
+            <div class="time">6:45 PM</div>
+          </div>
+        </div>
+
+        <div class="txn-item">
+          <div class="txn-icon credit">
+            <i class="ti ti-arrow-down-left" aria-hidden="true"></i>
+          </div>
+          <div class="txn-info">
+            <div class="txn-name">Client payment</div>
+            <div class="txn-sub">Freelance invoice</div>
+            <span class="txn-source">Telebirr</span>
+          </div>
+          <div class="txn-amount">
+            <div class="amt credit-amt">+5,000.00</div>
+            <div class="time">11:30 AM</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <div class="nav-item active">
+        <i class="ti ti-home" aria-hidden="true"></i>
+        <span class="nav-label">Home</span>
+      </div>
+      <div class="nav-item">
+        <i class="ti ti-chart-bar" aria-hidden="true"></i>
+        <span class="nav-label">Analytics</span>
+      </div>
+      <div class="nav-center">
+        <i class="ti ti-scan" aria-hidden="true"></i>
+      </div>
+      <div class="nav-item">
+        <i class="ti ti-history" aria-hidden="true"></i>
+        <span class="nav-label">History</span>
+      </div>
+      <div class="nav-item">
+        <i class="ti ti-user" aria-hidden="true"></i>
+        <span class="nav-label">Profile</span>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,858 @@
+NotifiBooks — Agent Build Specification
+
+NotifiBooks
+Automatic Financial Bookkeeping from SMS & Notifications
+Agent Build Specification · v1.0 · MisrakLabs
+
+Platform
+
+Android (API 26+)
+
+Framework
+
+Flutter 3.x (Dart)
+
+Local DB
+
+SQLite via sqflite package
+
+Background
+
+flutter_background_service + NotificationListenerService
+
+State Mgmt
+
+Riverpod
+
+Target Users
+
+Personal — single user, offline-first
+
+MisrakLabs · Confidential · Page 1
+
+NotifiBooks — Agent Build Specification
+
+1. App Overview
+NotifiBo​ oks is a personal Android bookkeeping app that passively monitors all device
+notifications and SMS messages, extracts financial transactions (credits and debits) using
+pattern matching, and saves them into a local SQLite ledger — with zero manual data entry
+required.
+The app runs a persistent background service. When a notification arrives from CBE Birr,
+Telebirr, Awash Bank, or any Ethiopian bank, the service parses it, identifies the transaction
+type and amount, and stores it. The user opens the app to view their ledger, summaries, and
+analytics.
+
+1.1 Core Goals
+• Capture every money-in / money-out event automatically from notifications and SMS
+• Zero internet required — fully offline, all data on-device
+• Support Ethiopian financial services: Telebirr, CBE Birr, Awash Bank, Dashen, Bank of
+Abyssinia, Hibret Bank
+• Allow manual entry for cash transactions
+• Provide monthly summaries, per-source breakdowns, and CSV export
+
+1.2 What the App Is NOT
+• Not a banking app — it never connects to any bank API
+• Not a cloud app — no backend, no user accounts, no sync
+• Not a budgeting app — tracking only, no spending limits or goals in v1
+
+MisrakLabs · Confidential · Page 2
+
+NotifiBooks — Agent Build Specification
+
+2. Architecture
+2.1 Layer Map
+Layer
+
+Component
+
+Responsibility
+
+System
+
+NotificationListenerService
+
+Android OS intercepts all notifications
+
+Background
+
+flutter_background_service
+
+Keeps Dart isolate alive, relays notification
+data
+
+Parsing
+
+NotificationParser (Dart)
+
+Regex engine that extracts amount, type,
+sender
+
+Data
+
+sqflite + TransactionRepository
+
+CRUD for transaction records, SQLite ondevice
+
+State
+
+Riverpod Providers
+
+Reactive state for UI, filters, and
+summaries
+
+UI
+
+Flutter Screens
+
+5 screens listed in Section 3
+
+2.2 Data Flow
+The flow from notification to ledger entry:
+• Android fires a notification from e.g. Telebirr
+• NotificationListenerService (Kotlin) receives it and passes packageName + title + body to
+Dart via MethodChannel
+• flutter_background_service Dart isolate calls NotificationParser.parse()
+• If the parser returns a valid TransactionModel, it is inserted into SQLite via
+TransactionRepository
+• Riverpod invalidates the transaction list provider
+• UI rebuilds with the new entry on next app open (or in real-time if the app is foregrounded)
+
+2.3 Key Flutter Packages
+Package
+
+Version (min)
+
+Purpose
+
+notification_listener_service
+
+^0.9.0
+
+Android notification access
+
+flutter_background_service
+
+^5.0.0
+
+Persistent background Dart isolate
+
+sqflite
+
+^2.3.0
+
+Local SQLite database
+
+flutter_riverpod
+
+^2.5.0
+
+State management
+
+intl
+
+^0.19.0
+
+ETB currency & date formatting
+
+fl_chart
+
+^0.68.0
+
+Bar charts on Analytics screen
+
+share_plus
+
+^9.0.0
+
+CSV export / share sheet
+
+path_provider
+
+^2.1.0
+
+File paths for CSV export
+
+permission_handler
+
+^11.0.0
+
+Runtime permission checks
+
+MisrakLabs · Confidential · Page 3
+
+NotifiBooks — Agent Build Specification
+
+3. Screens
+3.1 Home Screen (/)
+The main screen the user lands on. Shows balance overview and recent transactions.
+
+Components
+• Top bar with app name, notification bell icon (tapping opens Notification Log), and
+avatar initials: AppBar
+• Large teal card showing total tracked net balance (ETB), with two mini cards inside:
+total credited and total debited (all time): Balance Card
+• Two small cards side-by-side: current month's total in and total out: Monthly
+Summary Row
+• Horizontal scrollable row:
+All · Credits · Debits · Telebirr · CBE · Awash · Dashen · Manual. Active chip is tealfilled: Filter Chips
+• Scrollable list of TransactionTile widgets grouped by date header (TODAY /
+YESTERDAY / Jun 20): Transaction List
+• Floating action button (+ icon) opens the Manual Entry bottom sheet: FAB
+
+TransactionTile widget fields
+• Icon container (credit = teal arrow-down, debit = red arrow-up, manual = pencil)
+• Transaction name (parsed description or user-entered label)
+• Source badge pill (Telebirr / CBE Birr / Awash / Manual)
+• Timestamp (hh:mm AM/PM)
+• Amount with sign (+ETB or −ETB), colored teal for credit, red for debit
+• Tapping a tile opens Transaction Detail bottom sheet
+
+State
+• transactionListProvider: AsyncValue<List<TransactionModel>> — filtered and date-sorted
+• activeFilterProvider: StateProvider<TransactionFilter>
+• monthlySummaryProvider: computed from transaction list
+
+3.2 Analytics Screen (/analytics)
+Monthly visual breakdown of income vs. expenses.
+
+Components
+• Left/right arrow row to navigate between months (default: current month): Month
+Selector
+• fl_chart BarChart with two bars per week (credit bar in teal, debit bar in red). X-axis:
+Week 1–4. Y-axis: ETB amount: Bar Chart
+
+MisrakLabs · Confidential · Page 4
+
+NotifiBooks — Agent Build Specification
+
+• A 3-column table: Source | Total In | Total Out — one row per detected source that
+had activity this month: Source Breakdown Table
+• Single line showing net for the selected month (In minus Out), colored teal if
+positive, red if negative: Net balance footer
+
+State
+• selectedMonthProvider: StateProvider<DateTime>
+• monthlyAnalyticsProvider: family provider taking DateTime, returns AnalyticsSummary
+model
+
+3.3 History Screen (/history)
+Full searchable, filterable transaction log.
+
+Components
+• Full-width search field at top. Searches transaction description and source: Search
+Bar
+• Two tappable date chips (From / To) that open a calendar picker. Defaults to current
+month: Date Range Picker
+• Segmented button: All / Credits / Debits: Type Filter
+• Dropdown: All Sources / Telebirr / CBE Birr / Awash / Manual / etc.: Source Filter
+Dropdown
+• Same TransactionTile as Home, no date grouping, infinite scroll with 50-item pages:
+Paginated Transaction List
+• AppBar action icon — triggers CSV export of current filter results via share_plus:
+Export Button
+
+CSV Export format
+◦ Columns: ID, Date, Time, Type, Amount (ETB), Description, Source, Raw Notification Text
+◦ Filename: notifibooks_export_YYYYMMDD.csv
+
+3.4 Manual Entry (Bottom Sheet)
+A modal bottom sheet triggered from FAB on Home screen. Used to log cash transactions that
+produce no notification.
+
+Fields
+• Numeric keyboard input (ETB). Required: Amount
+• Toggle: Credit / Debit: Type
+• Text input (max 80 chars). Required: Description
+• Dropdown: Cash / Telebirr / CBE / Awash / Other: Source
+• Defaults to now, tappable to override: Date/Time
+
+MisrakLabs · Confidential · Page 5
+
+NotifiBooks — Agent Build Specification
+
+Behaviour
+• Submit inserts a TransactionModel with isManual = true
+• Closes sheet and refreshes Home transaction list
+• No validation error for duplicate amounts — manual entries are always allowed
+
+3.5 Settings Screen (/settings)
+App configuration and permission management.
+
+Sections
+• Shows current permission status. Button: 'Grant Access' opens Android Notification
+Access settings: Notification Access
+• Toggle list of known sources (Telebirr, CBE Birr, Awash, etc.). Disabled sources are
+not parsed: Active Sources
+• ETB display format: 'ETB 1,500.00' vs '1,500 ብር': Currency Display
+• Power-user section: list of saved regex patterns with Add/Delete. Each pattern has a
+name, regex string, and maps to credit or debit: Custom Patterns
+• Buttons: Export All Data (CSV), Clear All Transactions (with confirmation dialog):
+Data Management
+• App version, build number, MisrakLabs credit: About
+
+MisrakLabs · Confidential · Page 6
+
+NotifiBooks — Agent Build Specification
+
+4. Database Schema
+4.1 transactions table
+Column
+
+Type
+
+Nullable
+
+Description
+
+id
+
+INTEGER PK
+
+NO
+
+Auto-increment primary key
+
+amount
+
+REAL
+
+NO
+
+Absolute ETB value (always positive)
+
+type
+
+TEXT
+
+NO
+
+'credit' or 'debit'
+
+description
+
+TEXT
+
+NO
+
+Parsed or user-entered label
+
+source
+
+TEXT
+
+NO
+
+'telebirr' | 'cbe' | 'awash' | 'dashen' | 'boa' |
+'manual' | 'unknown'
+
+timestamp
+
+INTEGER
+
+NO
+
+Unix epoch milliseconds (UTC)
+
+raw_text
+
+TEXT
+
+YES
+
+Original notification body. NULL for manual
+entries
+
+package_name
+
+TEXT
+
+YES
+
+Android package of source app
+
+is_manual
+
+INTEGER
+
+NO
+
+0 = auto-captured, 1 = user-entered
+
+created_at
+
+INTEGER
+
+NO
+
+Row insert time (epoch ms)
+
+4.2 parser_patterns table
+Stores user-defined custom regex patterns alongside built-in ones.
+Column
+
+Type
+
+Nullable
+
+Description
+
+id
+
+INTEGER PK
+
+NO
+
+Auto-increment
+
+name
+
+TEXT
+
+NO
+
+Human label e.g. 'Awash SMS'
+
+pattern
+
+TEXT
+
+NO
+
+Dart RegExp string
+
+transaction_type
+
+TEXT
+
+NO
+
+'credit' or 'debit'
+
+source_label
+
+TEXT
+
+NO
+
+Source tag to attach to matched
+transactions
+
+is_builtin
+
+INTEGER
+
+NO
+
+1 = system pattern (cannot delete), 0 = user
+pattern
+
+is_active
+
+INTEGER
+
+NO
+
+1 = parser uses this pattern, 0 = skipped
+
+MisrakLabs · Confidential · Page 7
+
+NotifiBooks — Agent Build Specification
+
+5. Notification Parsing Engine
+5.1 Parser Class: NotificationParser
+Located at: lib/core/parser/notification_parser.dart
+Static method signature:
+static TransactionModel? parse(String packageName, String title, String body)
+
+Returns null if the notification is not financial. Returns a TransactionModel on match.
+
+5.2 Built-in Patterns (Seed Data)
+Source
+
+Type
+
+Pattern (Dart RegExp)
+
+Telebirr
+
+credit
+
+received\s+ETB\s+([\d,]+\.?\d*)\s+from
+
+Telebirr
+
+debit
+
+sent\s+ETB\s+([\d,]+\.?\d*)\s+to
+
+CBE Birr
+
+credit
+
+ETB\s+([\d,]+\.?\d*)\s+credited
+
+CBE Birr
+
+debit
+
+debited\s+ETB\s+([\d,]+\.?\d*)
+
+Awash
+
+credit
+
+credited\s+with\s+Birr\s+([\d,]+\.?\d*)
+
+Awash
+
+debit
+
+debited\s+by\s+Birr\s+([\d,]+\.?\d*)
+
+Generic SMS
+
+credit
+
+(?:credited|deposited|received)[^\d]+([\d,]+\.?\d*)
+
+Generic SMS
+
+debit
+
+(?:debited|withdrawn|paid)[^\d]+([\d,]+\.?\d*)
+
+5.3 Parser Logic (Step by Step)
+• Step 1 — Combine title + body into one lowercase string for matching
+• Step 2 — Check if it contains any financial keyword: 'etb', 'birr', 'credited', 'debited',
+'received', 'sent', 'transferred', 'withdrawn', 'deposited'. If none match, return null
+immediately
+• Step 3 — Iterate active patterns from parser_patterns table (built-in first, then user patterns)
+• Step 4 — For the first matching pattern, extract capture group 1 as the amount string
+• Step 5 — Parse amount: remove commas, parse as double. If parsing fails, return null
+• Step 6 — Infer source from packageName mapping (see Section 5.4)
+• Step 7 — Construct and return TransactionModel
+
+5.4 Package Name → Source Mapping
+Android Package Name
+
+Source Label
+
+com.ethiotelecom.telebirr
+
+telebirr
+
+com.cbe.mobilebanking
+
+cbe
+
+com.awashbank.mobilebanking
+
+awash
+
+MisrakLabs · Confidential · Page 8
+
+NotifiBooks — Agent Build Specification
+
+Android Package Name
+
+Source Label
+
+com.dashenbank.mobilebanking
+
+dashen
+
+com.android.mms /
+com.google.android.apps.messaging
+
+sms (resolve from body)
+
+(anything else)
+
+unknown
+
+MisrakLabs · Confidential · Page 9
+
+NotifiBooks — Agent Build Specification
+
+6. Project File Structure
+Flutter project root: notifibooks/
+
+Path
+
+Purpose
+
+android/app/src/main/.../NotificationService.kt
+
+Kotlin NotificationListenerService, MethodChannel
+bridge
+
+lib/main.dart
+
+App entry, background service init, ProviderScope
+
+lib/core/parser/notification_parser.dart
+
+NotificationParser class
+
+lib/core/db/database_helper.dart
+
+SQLite setup, migrations, singleton
+
+lib/core/db/transaction_repository.dart
+
+CRUD methods for transactions table
+
+lib/core/models/transaction_model.dart
+
+TransactionModel data class + fromMap/toMap
+
+lib/core/services/background_service.dart
+
+flutter_background_service config and handlers
+
+lib/core/providers/
+
+All Riverpod providers (transactions, filters,
+analytics)
+
+lib/features/home/
+
+HomeScreen, TransactionTile, FilterChips
+
+lib/features/analytics/
+
+AnalyticsScreen, BarChart widget, SourceTable
+
+lib/features/history/
+
+HistoryScreen, SearchBar, DateRangePicker
+
+lib/features/manual_entry/
+
+ManualEntrySheet bottom sheet
+
+lib/features/settings/
+
+SettingsScreen, PatternEditor, SourceToggles
+
+lib/core/theme/app_theme.dart
+
+Color constants, TextTheme, ThemeData
+
+lib/core/utils/csv_exporter.dart
+
+Converts transaction list to CSV string, triggers
+share
+
+lib/core/utils/currency_formatter.dart
+
+ETB formatting helpers
+
+MisrakLabs · Confidential · Page 10
+
+NotifiBooks — Agent Build Specification
+
+7. Android Permissions
+Add to android/app/src/main/AndroidManifest.xml:
+
+Permission
+
+Grant Method
+
+Required For
+
+BIND_NOTIFICATION_LISTENER_SERVICE
+
+Settings UI
+
+Read all notifications
+
+FOREGROUND_SERVICE
+
+Auto
+
+Keep background service alive
+
+RECEIVE_BOOT_COMPLETED
+
+Auto
+
+Restart service after reboot
+
+READ_SMS (optional)
+
+Runtime
+
+Parse bank SMS messages
+
+WRITE_EXTERNAL_STORAGE (Android <10)
+
+Runtime
+
+CSV export to Downloads
+
+The Settings screen must check notification access with
+NotificationManagerCompat.getEnabledListenerPackages() and guide the user to Settings >
+Apps > Special App Access > Notification Access if not granted.
+
+8. Design Tokens
+Token
+
+Hex Value
+
+Usage
+
+colorPrimary
+
+#1D9E75
+
+Teal — brand, credits, active chips, FAB
+
+colorPrimaryDark
+
+#0F6E56
+
+Darker teal — balance card gradient end
+
+colorDebit
+
+#E24B4A
+
+Red — debit amounts and icons
+
+colorSurface
+
+#F8F9FB
+
+Light gray — content area background
+
+colorCard
+
+#FFFFFF
+
+White — transaction tile background
+
+colorHeader
+
+#0F1117
+
+Near-black — top header area background
+
+textPrimary
+
+#111827
+
+Transaction name, headings
+
+textSecondary
+
+#9CA3AF
+
+Timestamps, source badges, subtitles
+
+fontFamily
+
+Inter / system default
+
+All text
+
+borderRadius
+
+14px tiles, 20px cards
+
+Card and tile rounding
+
+MisrakLabs · Confidential · Page 11
+
+NotifiBooks — Agent Build Specification
+
+9. Recommended Build Order for Agent
+Build in this sequence to avoid dependency issues:
+• Step 1 — Project scaffold: flutter create notifibooks, configure pubspec.yaml with all
+packages from Section 2.3
+• Step 2 — Database layer: DatabaseHelper singleton (sqflite), migrations,
+TransactionModel, TransactionRepository with full CRUD
+• Step 3 — Kotlin NotificationListenerService: create the service class, register in
+AndroidManifest.xml, wire MethodChannel to Dart
+• Step 4 — Background service: configure flutter_background_service, receive
+MethodChannel events in Dart isolate, call NotificationParser
+• Step 5 — NotificationParser: implement with all built-in patterns from Section 5.2, unit test
+with sample notification strings
+• Step 6 — Riverpod providers: transactionListProvider, activeFilterProvider,
+monthlySummaryProvider, selectedMonthProvider
+• Step 7 — Theme: AppTheme class with all tokens from Section 8
+• Step 8 — Home screen: balance card, filter chips, transaction list, FAB
+• Step 9 — Manual Entry bottom sheet
+• Step 10 — Analytics screen with fl_chart
+• Step 11 — History screen with search, date range filter, and CSV export
+• Step 12 — Settings screen with permission check, source toggles, pattern editor
+• Step 13 — Onboarding flow (first launch): permission grant guidance, 3-step walkthrough
+• Step 14 — Edge cases: duplicate detection (same amount + same minute = skip),
+notification from unknown package handling, very large amounts (>999,999 ETB)
+
+9.1 Duplicate Detection Rule
+Before inserting a parsed transaction, query the database for any record where:
+• amount is within ±1 ETB of the new transaction
+• type matches
+• timestamp is within 60 seconds of the new transaction
+If a match exists, skip the insert. Log the skipped notification to a debug table for review.
+
+10. Edge Cases & Agent Notes
+Scenario
+
+Handling
+
+Notification permission denied
+
+Show persistent banner on Home, deep-link to Android settings
+on tap
+
+Background service killed by OS
+
+RECEIVE_BOOT_COMPLETED restarts it. Show 'Listening' /
+'Paused' indicator in Settings
+
+Amount has comma thousands
+separator
+
+Strip all commas before double.parse() — e.g. '1,500.00' →
+1500.00
+
+MisrakLabs · Confidential · Page 12
+
+NotifiBooks — Agent Build Specification
+
+Scenario
+
+Handling
+
+Notification in Amharic
+
+Run English patterns first; add Amharic-specific patterns as a
+separate pattern group
+
+Same notification fired twice
+
+Duplicate detection rule in Section 9.1
+
+Amount is 0 or negative
+
+Reject: only insert if amount > 0
+
+No network on CSV export
+
+No network needed — share_plus writes to local storage then
+opens share sheet
+
+Database migration needed
+
+Use sqflite onUpgrade with version increments. Never DROP
+tables — use ALTER TABLE ADD COLUMN
+
+End of Specification · NotifiBo​
+
+oks v1.0 · Built by MisrakLabs
+
+MisrakLabs · Confidential · Page 13
+
+
