@@ -183,6 +183,7 @@ class AnalyticsScreen extends ConsumerWidget {
           MonthlyBarChart(
             weeklyCredits: analytics.weeklyCredits,
             weeklyDebits: analytics.weeklyDebits,
+            month: analytics.month,
           ),
           
           const SizedBox(height: 30),

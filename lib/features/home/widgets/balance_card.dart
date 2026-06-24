@@ -50,13 +50,18 @@ class BalanceCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          Text(
-            CurrencyFormatter.formatETB(netBalance),
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 32,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.5,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              CurrencyFormatter.formatETB(netBalance),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 32,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.5,
+              ),
+              maxLines: 1,
             ),
           ),
           const SizedBox(height: 14),
@@ -122,13 +127,18 @@ class _MiniCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text(
-            CurrencyFormatter.formatETB(amount),
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.2,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              CurrencyFormatter.formatETB(amount),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.2,
+              ),
+              maxLines: 1,
             ),
           ),
         ],

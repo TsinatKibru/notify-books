@@ -69,17 +69,17 @@ class NotificationParser {
 
           if (amount == null || amount <= 0) continue;
 
-          // Step 6: Infer source from package name
-          String source = _packageSourceMap[packageName] ?? 'unknown';
+          // Step 6: Determine source with priority: content analysis > package name > pattern label
+          String source = _detectSourceFromContent(lowerText, packageName);
           
-          // If pattern has a specific source label, use it
-          if (pattern.sourceLabel.isNotEmpty && 
-              pattern.sourceLabel != 'sms' && 
-              source != 'unknown') {
-            source = pattern.sourceLabel;
-          } else if (source == 'sms') {
-            // For SMS, try to infer from pattern's source label
-            source = pattern.sourceLabel;
+          // If we couldn't detect from content, use package mapping
+          if (source == 'unknown') {
+            source = _packageSourceMap[packageName] ?? 'unknown';
+          }
+          
+          // If still unknown or SMS, use the pattern's source label
+          if (source == 'unknown' || source == 'sms') {
+            source = pattern.sourceLabel.isNotEmpty ? pattern.sourceLabel : 'sms';
           }
 
           // Step 7: Extract description from title or body
@@ -112,6 +112,40 @@ class NotificationParser {
 
     // No pattern matched
     return null;
+  }
+
+  /// Detect source from notification content (looks for bank names, URLs, etc.)
+  static String _detectSourceFromContent(String lowerText, String packageName) {
+    // Check for bank-specific keywords in the message
+    if (lowerText.contains('bank of abyssinia') || 
+        lowerText.contains('bankofabyssinia') ||
+        lowerText.contains('call 8397')) {
+      return 'boa';
+    }
+    
+    if (lowerText.contains('commercial bank of ethiopia') || 
+        lowerText.contains('thank you for banking with cbe') ||
+        lowerText.contains('apps.cbe.com')) {
+      return 'cbe';
+    }
+    
+    if (lowerText.contains('awash bank') || 
+        lowerText.contains('awashpay.awashbank.com') ||
+        lowerText.contains('contact center 8980')) {
+      return 'awash';
+    }
+    
+    if (lowerText.contains('ethio telecom') || 
+        lowerText.contains('telebirr') ||
+        lowerText.contains('transactioninfo.ethiotelecom')) {
+      return 'telebirr';
+    }
+    
+    if (lowerText.contains('dashen bank')) {
+      return 'dashen';
+    }
+    
+    return 'unknown';
   }
 
   /// Extract meaningful description from notification

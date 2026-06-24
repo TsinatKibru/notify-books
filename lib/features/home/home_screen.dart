@@ -10,6 +10,7 @@ import 'widgets/monthly_summary_row.dart';
 import 'widgets/filter_chips.dart';
 import 'widgets/transaction_tile.dart';
 import '../manual_entry/manual_entry_sheet.dart';
+import '../transaction_detail/transaction_detail_sheet.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -280,81 +281,84 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Widget _buildTransactionList(List<dynamic> transactions) {
     if (transactions.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(40),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 100,
-                height: 100,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      AppTheme.colorPrimary.withOpacity(0.2),
-                      AppTheme.colorPrimary.withOpacity(0.05),
-                    ],
+      return SingleChildScrollView(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(40),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        AppTheme.colorPrimary.withOpacity(0.2),
+                        AppTheme.colorPrimary.withOpacity(0.05),
+                      ],
+                    ),
+                    shape: BoxShape.circle,
                   ),
-                  shape: BoxShape.circle,
+                  child: const Icon(
+                    Icons.receipt_long_outlined,
+                    size: 40,
+                    color: AppTheme.colorPrimary,
+                  ),
                 ),
-                child: const Icon(
-                  Icons.receipt_long_outlined,
-                  size: 50,
-                  color: AppTheme.colorPrimary,
-                ),
-              ),
-              const SizedBox(height: 24),
-              const Text(
-                'No transactions yet',
-                style: TextStyle(
-                  color: AppTheme.textPrimary,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.5,
-                ),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Your transactions will appear here\nautomatically when you receive\nbank notifications',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppTheme.textSecondary,
-                  fontSize: 15,
-                  height: 1.6,
-                ),
-              ),
-              const SizedBox(height: 32),
-              ElevatedButton.icon(
-                onPressed: () {
-                  showModalBottomSheet(
-                    context: context,
-                    isScrollControlled: true,
-                    backgroundColor: Colors.transparent,
-                    builder: (context) => const ManualEntrySheet(),
-                  );
-                },
-                icon: const Icon(Icons.add, size: 20),
-                label: const Text(
-                  'Add Transaction',
+                const SizedBox(height: 20),
+                const Text(
+                  'No transactions yet',
                   style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textPrimary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.5,
                   ),
                 ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.colorPrimary,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                const SizedBox(height: 8),
+                const Text(
+                  'Your transactions will appear here\nautomatically when you receive\nbank notifications',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: AppTheme.textSecondary,
+                    fontSize: 13,
+                    height: 1.5,
                   ),
-                  elevation: 0,
                 ),
-              ),
-            ],
+                const SizedBox(height: 24),
+                ElevatedButton.icon(
+                  onPressed: () {
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      backgroundColor: Colors.transparent,
+                      builder: (context) => const ManualEntrySheet(),
+                    );
+                  },
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text(
+                    'Add Transaction',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.colorPrimary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    elevation: 0,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -391,7 +395,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             TransactionTile(
               transaction: transaction,
               onTap: () {
-                // Show transaction detail
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (context) => TransactionDetailSheet(transaction: transaction),
+                );
               },
             ),
             const SizedBox(height: 2),

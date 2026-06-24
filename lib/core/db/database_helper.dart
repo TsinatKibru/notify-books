@@ -19,7 +19,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 3, // Incremented for BOA patterns
+      version: 4, // Incremented for improved BOA patterns
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
@@ -86,10 +86,34 @@ class DatabaseHelper {
       await db.delete('parser_patterns');
       await _seedBuiltinPatterns(db);
     }
+    
+    if (oldVersion < 4) {
+      // Version 4: Improve BOA patterns and reorder for priority
+      await db.delete('parser_patterns');
+      await _seedBuiltinPatterns(db);
+    }
   }
 
   Future<void> _seedBuiltinPatterns(Database db) async {
     final builtinPatterns = [
+      // Bank of Abyssinia patterns (check first - more specific)
+      {
+        'name': 'BOA Credit',
+        'pattern': r'(?:your\s+Account.*?credited|account.*?has\s+been\s+credited).*?ETB\s+([\d,]+\.?\d*)',
+        'transaction_type': 'credit',
+        'source_label': 'boa',
+        'is_builtin': 1,
+        'is_active': 1,
+      },
+      {
+        'name': 'BOA Debit',
+        'pattern': r'(?:your\s+account.*?(?:was\s+)?debited|account.*?(?:was\s+)?debited).*?ETB\s+([\d,]+\.?\d*)',
+        'transaction_type': 'debit',
+        'source_label': 'boa',
+        'is_builtin': 1,
+        'is_active': 1,
+      },
+      
       // Telebirr patterns
       {
         'name': 'Telebirr Credit',
@@ -168,25 +192,7 @@ class DatabaseHelper {
         'is_active': 1,
       },
       
-      // Bank of Abyssinia patterns
-      {
-        'name': 'BOA Credit',
-        'pattern': r'(?:account.*?credited|credited.*?account).*?ETB\s+([\d,]+\.?\d*)',
-        'transaction_type': 'credit',
-        'source_label': 'boa',
-        'is_builtin': 1,
-        'is_active': 1,
-      },
-      {
-        'name': 'BOA Debit',
-        'pattern': r'(?:account.*?debited|debited\s+with|was\s+debited\s+with)\s+ETB\s+([\d,]+\.?\d*)',
-        'transaction_type': 'debit',
-        'source_label': 'boa',
-        'is_builtin': 1,
-        'is_active': 1,
-      },
-      
-      // Generic SMS patterns
+      // Generic SMS patterns (check last)
       {
         'name': 'Generic SMS Credit',
         'pattern': r'(?:credited|deposited|received)[^\d]+([\d,]+\.?\d*)',

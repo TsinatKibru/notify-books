@@ -31,6 +31,9 @@ dependencies:
   # File Sharing
   share_plus: ^9.0.0
   
+  # URL Launcher
+  url_launcher: ^6.2.0
+  
   # Permissions
   permission_handler: ^11.0.0
 

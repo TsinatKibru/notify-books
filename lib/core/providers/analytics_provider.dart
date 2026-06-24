@@ -15,6 +15,7 @@ class AnalyticsSummary {
   final double totalDebit;
   final double netBalance;
   final int totalTransactions;
+  final DateTime month; // Selected month for date calculations
 
   AnalyticsSummary({
     required this.weeklyCredits,
@@ -24,6 +25,7 @@ class AnalyticsSummary {
     required this.totalDebit,
     required this.netBalance,
     required this.totalTransactions,
+    required this.month,
   });
 }
 
@@ -70,6 +72,7 @@ final monthlyAnalyticsProvider = FutureProvider.family<AnalyticsSummary, DateTim
       totalDebit: summary['totalDebit'] ?? 0,
       netBalance: summary['netBalance'] ?? 0,
       totalTransactions: transactions.length,
+      month: month,
     );
   },
 );

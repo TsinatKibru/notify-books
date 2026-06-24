@@ -5,11 +5,13 @@ import '../../../core/theme/app_theme.dart';
 class MonthlyBarChart extends StatelessWidget {
   final Map<int, double> weeklyCredits;
   final Map<int, double> weeklyDebits;
+  final DateTime month;
 
   const MonthlyBarChart({
     super.key,
     required this.weeklyCredits,
     required this.weeklyDebits,
+    required this.month,
   });
 
   @override
@@ -50,14 +52,17 @@ class MonthlyBarChart extends StatelessWidget {
               sideTitles: SideTitles(
                 showTitles: true,
                 getTitlesWidget: (value, meta) {
+                  final week = value.toInt() + 1;
+                  final dateRange = _getWeekDateRange(week);
                   return Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
-                      'W${value.toInt() + 1}',
+                      dateRange,
                       style: const TextStyle(
                         color: AppTheme.textSecondary,
-                        fontSize: 12,
+                        fontSize: 10,
                       ),
+                      textAlign: TextAlign.center,
                     ),
                   );
                 },
@@ -141,5 +146,22 @@ class MonthlyBarChart extends StatelessWidget {
       return '${(value / 1000).toStringAsFixed(0)}K';
     }
     return value.toStringAsFixed(0);
+  }
+
+  String _getWeekDateRange(int week) {
+    // Calculate the date range for each week of the month
+    final firstDayOfMonth = DateTime(month.year, month.month, 1);
+    final lastDayOfMonth = DateTime(month.year, month.month + 1, 0);
+    
+    // Calculate start and end dates for this week
+    int startDay = ((week - 1) * 7) + 1;
+    int endDay = week * 7;
+    
+    // Clamp to valid days in the month
+    if (startDay > lastDayOfMonth.day) return '';
+    if (endDay > lastDayOfMonth.day) endDay = lastDayOfMonth.day;
+    
+    // Format as "1-7", "8-14", etc.
+    return '$startDay-$endDay';
   }
 }

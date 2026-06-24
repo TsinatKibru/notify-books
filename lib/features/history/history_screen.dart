@@ -5,6 +5,7 @@ import '../../core/providers/transaction_provider.dart';
 import '../../core/utils/csv_exporter.dart';
 import '../../core/utils/date_formatter.dart';
 import '../home/widgets/transaction_tile.dart';
+import '../transaction_detail/transaction_detail_sheet.dart';
 
 class HistoryScreen extends ConsumerStatefulWidget {
   const HistoryScreen({super.key});
@@ -183,6 +184,30 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               fontWeight: FontWeight.w500,
             ),
           ),
+          if (isActive) ...[
+            const SizedBox(width: 4),
+            GestureDetector(
+              onTap: () {
+                // Clear the specific filter
+                if (label.contains('-') || label == 'Date Range') {
+                  // Clear date range
+                  ref.read(startDateProvider.notifier).state = null;
+                  ref.read(endDateProvider.notifier).state = null;
+                } else if (label.contains('Credits') || label.contains('Debits')) {
+                  // Clear type filter
+                  ref.read(activeTypeFilterProvider.notifier).state = 'all';
+                } else if (label != 'All Sources' && label != 'All Types') {
+                  // Clear source filter
+                  ref.read(activeFilterProvider.notifier).state = 'all';
+                }
+              },
+              child: Icon(
+                Icons.close,
+                size: 14,
+                color: Colors.white,
+              ),
+            ),
+          ],
         ],
       ),
     ),
@@ -208,17 +233,47 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       );
     }
 
-    return ListView.separated(
+    return ListView.builder(
       padding: const EdgeInsets.all(20),
       itemCount: transactions.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
         final transaction = transactions[index];
-        return TransactionTile(
-          transaction: transaction,
-          onTap: () {
-            // Show transaction detail
-          },
+        final showDateDivider = index == 0 ||
+            !DateFormatter.isSameDay(
+              transaction.timestamp,
+              transactions[index - 1].timestamp,
+            );
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (showDateDivider) ...[
+              Padding(
+                padding: const EdgeInsets.only(left: 4, top: 10, bottom: 8),
+                child: Text(
+                  DateFormatter.getDateDivider(transaction.timestamp),
+                  style: const TextStyle(
+                    color: AppTheme.textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.3,
+                  ),
+                ),
+              ),
+            ],
+            TransactionTile(
+              transaction: transaction,
+              onTap: () {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (context) => TransactionDetailSheet(transaction: transaction),
+                );
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
         );
       },
     );
@@ -238,8 +293,14 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     );
 
     if (result != null) {
-      ref.read(startDateProvider.notifier).state = result.start;
-      ref.read(endDateProvider.notifier).state = result.end;
+      // Set start date to beginning of the day
+      final startOfDay = DateTime(result.start.year, result.start.month, result.start.day, 0, 0, 0);
+      
+      // Set end date to end of the day (23:59:59.999)
+      final endOfDay = DateTime(result.end.year, result.end.month, result.end.day, 23, 59, 59, 999);
+      
+      ref.read(startDateProvider.notifier).state = startOfDay;
+      ref.read(endDateProvider.notifier).state = endOfDay;
     }
   }
 

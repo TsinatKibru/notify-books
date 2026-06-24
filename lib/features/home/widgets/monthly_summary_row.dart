@@ -89,13 +89,18 @@ class _SummaryCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          Text(
-            CurrencyFormatter.formatWithSign(amount, isCredit ? 'credit' : 'debit'),
-            style: TextStyle(
-              color: isCredit ? AppTheme.colorPrimary : AppTheme.colorDebit,
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.3,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              CurrencyFormatter.formatWithSign(amount, isCredit ? 'credit' : 'debit'),
+              style: TextStyle(
+                color: isCredit ? AppTheme.colorPrimary : AppTheme.colorDebit,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.3,
+              ),
+              maxLines: 1,
             ),
           ),
         ],
